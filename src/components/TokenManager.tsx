@@ -15,9 +15,6 @@ const TokenManager = () => {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       dispatch(logout());
-      if (window.location.pathname !== '/login') {
-        window.location.assign('/login');
-      }
     });
     return () => setUnauthorizedHandler(null);
   }, [dispatch]);

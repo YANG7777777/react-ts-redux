@@ -8,7 +8,7 @@ interface RequestOptions extends RequestInit {
 
 let token: string | null = null;
 
-/** 401 时由外部注册的回调（清登录态并跳转） */
+/** 401 时由外部注册的回调（清登录态，由 AuthGuard 跳转登录页） */
 let unauthorizedHandler: (() => void) | null = null;
 
 export const setToken = (newToken: string | null): void => {
@@ -49,6 +49,7 @@ const defaultConfig: RequestOptions = {
 };
 
 const handleUnauthorized = () => {
+  if (!token) return;
   setToken(null);
   unauthorizedHandler?.();
 };

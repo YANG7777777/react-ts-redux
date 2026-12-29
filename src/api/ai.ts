@@ -14,7 +14,7 @@ export async function askAIStream(
   onChunk: (chunk: string) => void,
   signal?: AbortSignal
 ): Promise<string> {
-  const response = await fetch(`${baseURL}/deepseek`, {
+  const response = await fetch(`${baseURL}/ai/chat`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -65,7 +65,7 @@ export async function askAIStream(
 
 /** 非流式问答（兜底） */
 export async function askAI(question: string): Promise<string> {
-  const response = await fetch(`${baseURL}/deepseek`, {
+  const response = await fetch(`${baseURL}/ai/chat`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

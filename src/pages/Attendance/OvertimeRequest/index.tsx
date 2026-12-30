@@ -5,6 +5,9 @@ import CommonTable from "@/components/CommonTable";
 import CommonForm from "@/components/CommonForm";
 import { getOvertimeRequestList, OvertimeRequestParams, OvertimeRequestResponse, deleteOvertimeRequest } from "@/api/attendance";
 import CommonTitle from "@/components/CommonTitle";
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { isAdminRole } from '@/utils/role';
 
 interface DataType extends OvertimeRequestResponse {
   key: string;
@@ -29,6 +32,9 @@ const statusMap: Record<number, string> = {
 };
 
 const OvertimeRequestPage = () => {
+  const userInfo = useSelector((state: RootState) => state.auth.userInfo);
+  const role = userInfo?.role as number | undefined;
+  const canManage = isAdminRole(role);
   const [form] = Form.useForm<FormType>();
   const [data, setData] = useState<DataType[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,6 +63,9 @@ const OvertimeRequestPage = () => {
       },
     });
   };
+
+  const canDeleteRecord = (record: DataType) =>
+    canManage || record.employee_id === userInfo?.employee_id;
 
   const fetchOvertimeRequestList = async (params: OvertimeRequestParams = {}) => {
     setLoading(true);
@@ -163,11 +172,12 @@ const OvertimeRequestPage = () => {
     {
       title: "操作",
       key: "action",
-      render: (_: unknown, record: DataType) => (
-        <Space size="middle">
-          <Button onClick={() => onOvertimeRequestDelete(record)} type="link" danger>删除</Button>
-        </Space>
-      ),
+      render: (_: unknown, record: DataType) =>
+        canDeleteRecord(record) ? (
+          <Space size="middle">
+            <Button onClick={() => onOvertimeRequestDelete(record)} type="link" danger>删除</Button>
+          </Space>
+        ) : null,
       width: 120,
     },
   ];
@@ -183,12 +193,14 @@ const OvertimeRequestPage = () => {
           onFinish={onFinish}
           className={styles.searchForm}
         >
-          <Form.Item<FormType>
-            name="user_name"
-            label="员工姓名"
-          >
-            <Input placeholder="请输入员工姓名" />
-          </Form.Item>
+          {canManage && (
+            <Form.Item<FormType>
+              name="user_name"
+              label="员工姓名"
+            >
+              <Input placeholder="请输入员工姓名" />
+            </Form.Item>
+          )}
 
           <Form.Item<FormType>
             name="status"

@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { BaseRoutes } from '../routes/routes';
 import { toggleMenuCollapsed } from '../store/features/counterSlice';
 import type { RootState } from '../store';
+import { canAccessRoute } from '@/utils/role';
 import styles from './leftMenu.module.scss';
 
 type MenuTheme = GetProp<MenuProps, 'theme'>;
@@ -19,6 +20,7 @@ const LeftMenu: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const role = useSelector((state: RootState) => state.auth.userInfo?.role as number | undefined);
 
   const toggleCollapsed = () => {
     dispatch(toggleMenuCollapsed(!collapsed));
@@ -27,7 +29,7 @@ const LeftMenu: React.FC = () => {
   const items = useMemo<MenuItem[]>(() => {
     const buildMenuItems = (routes: typeof BaseRoutes): MenuItem[] => {
       return routes
-        .filter((route) => !route.meta?.hidden)
+        .filter((route) => !route.meta?.hidden && canAccessRoute(route.meta?.roles, role))
         .map((route) => {
           const menuItem: MenuItem = {
             key: route.path as string,
@@ -45,7 +47,7 @@ const LeftMenu: React.FC = () => {
         });
     };
     return buildMenuItems(BaseRoutes);
-  }, []);
+  }, [role]);
 
   const openKeys = useMemo(() => {
     const path = location.pathname;

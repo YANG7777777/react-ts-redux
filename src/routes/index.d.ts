@@ -4,6 +4,7 @@ interface Meta {
     hidden?: boolean;
     icon?: ReactNode;
     title: string;
+    roles?: number[];
 }
 
 export interface BaseRoute {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { UserOutlined } from '@ant-design/icons';
 import { useSelector, useDispatch } from 'react-redux';
@@ -17,6 +18,14 @@ const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    const onForbidden = () => {
+      message.warning('没有权限执行该操作');
+    };
+    window.addEventListener('auth:forbidden', onForbidden);
+    return () => window.removeEventListener('auth:forbidden', onForbidden);
+  }, []);
 
   const items: MenuProps['items'] = [
     {

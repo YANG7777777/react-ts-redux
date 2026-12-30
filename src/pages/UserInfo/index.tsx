@@ -9,6 +9,9 @@ import CommonTitle from "@/components/CommonTitle";
 import { getUserInfoList, UserInfoResponse, UserInfoParams, UserInfoFormData, createUserInfo, updateUserInfo, deleteUserInfo, getLeaderList } from "@/api/userInfo";
 import { getDepartmentList, DepartmentResponse } from "@/api/department";
 import { getRoleList, RoleResponse } from "@/api/role";
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { ROLE_EMPLOYEE, isAdminRole, isSuperAdminRole } from '@/utils/role';
 
 interface DataType extends UserInfoResponse {
   key: string;
@@ -35,6 +38,9 @@ interface TreeNode {
 dayjs.extend(utc);
 
 const UserInfoPage = () => {
+  const currentRole = useSelector((state: RootState) => state.auth.userInfo?.role as number | undefined);
+  const canManage = isAdminRole(currentRole);
+  const canAssignSupperAdmin = isSuperAdminRole(currentRole);
   const [form] = Form.useForm<FormType>();
   const [modalForm] = Form.useForm<UserInfoFormData>();
   const [data, setData] = useState<DataType[]>([]);
@@ -51,12 +57,14 @@ const UserInfoPage = () => {
   const [leaders, setLeaders] = useState<UserInfoResponse[]>([]);
 
   const positions = ['经理', '主管', '工程师', '设计师', '专员'];
+  const canManageRecord = (record: DataType) =>
+    canAssignSupperAdmin || String(record.role_code) === String(ROLE_EMPLOYEE);
 
   useEffect(() => {
     fetchDepartments();
-    fetchRoles();
+    if (canAssignSupperAdmin) fetchRoles();
     fetchLeaders();
-  }, []);
+  }, [canAssignSupperAdmin]);
 
   const fetchDepartments = async () => {
     try {
@@ -117,7 +125,7 @@ const UserInfoPage = () => {
       name: record.name,
       dept_code: record.dept_code,
       department: record.department || '',
-      role_id: record.role_id,
+      role_id: canAssignSupperAdmin ? record.role_id : undefined,
       position: record.position,
       email: record.email,
       phone: record.phone,
@@ -326,23 +334,30 @@ const UserInfoPage = () => {
       key: "created_at",
       width: 200,
     },
-    {
-      title: "操作",
-      key: "action",
-      render: (_: any, record: DataType) => (
-        <Space size="middle">
-          <Button onClick={() => onEmployeeEdit(record)} color="primary" variant="text">编辑</Button>
-          <Button onClick={() => onEmployeeDelete(record)} color="danger" variant="text">删除</Button>
-        </Space>
-      ),
-      width: 200,
-    },
+    ...(canManage
+      ? [
+          {
+            title: "操作",
+            key: "action",
+            render: (_: unknown, record: DataType) =>
+              canManageRecord(record) ? (
+                <Space size="middle">
+                  <Button onClick={() => onEmployeeEdit(record)} color="primary" variant="text">编辑</Button>
+                  <Button onClick={() => onEmployeeDelete(record)} color="danger" variant="text">删除</Button>
+                </Space>
+              ) : null,
+            width: 200,
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className={styles.userInfo}>
       <CommonTitle title="员工信息管理">
-        <Button onClick={onEmployeeAdd} type="primary" color="primary">添加员工</Button>
+        {canManage && (
+          <Button onClick={onEmployeeAdd} type="primary" color="primary">添加员工</Button>
+        )}
       </CommonTitle>
 
       <div className={styles.searchBox} style={{ marginBottom: 20 }}>
@@ -435,17 +450,19 @@ const UserInfoPage = () => {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item<UserInfoFormData>
-            name="role_id"
-            label="角色"
-            rules={[{ required: true, message: '请选择角色' }]}
-          >
-            <Select placeholder="请选择角色" allowClear>
-              {roles.map(role => (
-                <Select.Option key={role.id} value={role.id}>{role.role_name}</Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
+          {canAssignSupperAdmin && (
+            <Form.Item<UserInfoFormData>
+              name="role_id"
+              label="角色"
+              rules={[{ required: true, message: '请选择角色' }]}
+            >
+              <Select placeholder="请选择角色" allowClear>
+                {roles.map(role => (
+                  <Select.Option key={role.id} value={role.id}>{role.role_name}</Select.Option>
+                ))}
+              </Select>
+            </Form.Item>
+          )}
           <Form.Item<UserInfoFormData>
             name="approver_id"
             label="上级领导人"

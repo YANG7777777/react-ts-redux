@@ -19,6 +19,7 @@ import CommonTitle from '@/components/CommonTitle';
 import dayjs from 'dayjs';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
+import { isAdminRole, isSuperAdminRole } from '@/utils/role';
 
 interface DataType extends LeaveRequestResponse {
   key: string;
@@ -80,12 +81,12 @@ const LeaveRequestPage = () => {
   const [currentEmployee, setCurrentEmployee] = useState<{ id: number; name: string } | null>(null);
 
   const userInfo = useSelector((state: RootState) => state.auth.userInfo);
-  // approver_id / admins 返回的都是 employees.id，不能与 users.id 比较
-  const isApprover = approvers.some((item) => item.id === currentEmployee?.id);
+  const canManage = isAdminRole(userInfo?.role as number | undefined);
+  const isSuperAdmin = isSuperAdminRole(userInfo?.role as number | undefined);
 
   useEffect(() => {
-    fetchApprovers();
     resolveCurrentEmployee();
+    fetchApprovers();
   }, [userInfo?.id, userInfo?.employee_id, userInfo?.username]);
 
   const resolveCurrentEmployee = async () => {
@@ -119,6 +120,14 @@ const LeaveRequestPage = () => {
       message.error(error instanceof Error ? error.message : '获取审批人失败');
     }
   };
+
+  const canApproveRecord = (record: DataType) =>
+    record.status === 0 &&
+    canManage &&
+    (isSuperAdmin || record.approver_id === userInfo?.employee_id);
+
+  const canDeleteRecord = (record: DataType) =>
+    canManage || record.employee_id === userInfo?.employee_id;
 
   const onLeaveRequestDelete = (record: DataType) => {
     Modal.confirm({
@@ -257,10 +266,11 @@ const LeaveRequestPage = () => {
       title: '操作',
       key: 'action',
       width: 220,
-      render: (_: unknown, record: DataType) => (
-        <Space size="middle">
-          {record.status === 0 &&
-            (isApprover || record.approver_id === currentEmployee?.id) && (
+      render: (_: unknown, record: DataType) => {
+        if (!canApproveRecord(record) && !canDeleteRecord(record)) return null;
+        return (
+          <Space size="middle">
+            {canApproveRecord(record) && (
               <>
                 <Button type="link" onClick={() => handleApprove(record, 1)}>
                   同意
@@ -270,11 +280,14 @@ const LeaveRequestPage = () => {
                 </Button>
               </>
             )}
-          <Button type="link" danger onClick={() => onLeaveRequestDelete(record)}>
-            删除
-          </Button>
-        </Space>
-      ),
+            {canDeleteRecord(record) && (
+              <Button type="link" danger onClick={() => onLeaveRequestDelete(record)}>
+                删除
+              </Button>
+            )}
+          </Space>
+        );
+      },
     },
   ];
 
@@ -293,9 +306,11 @@ const LeaveRequestPage = () => {
           onFinish={onFinish}
           className={styles.searchForm}
         >
-          <Form.Item<FormType> name="employee_name" label="员工姓名">
-            <Input placeholder="请输入员工姓名" allowClear />
-          </Form.Item>
+          {canManage && (
+            <Form.Item<FormType> name="employee_name" label="员工姓名">
+              <Input placeholder="请输入员工姓名" allowClear />
+            </Form.Item>
+          )}
           <Form.Item<FormType> name="status" label="状态">
             <Select placeholder="请选择状态" allowClear style={{ width: 120 }}>
               <Select.Option value={0}>待审批</Select.Option>

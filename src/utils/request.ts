@@ -54,6 +54,12 @@ const handleUnauthorized = () => {
   unauthorizedHandler?.();
 };
 
+const handleForbidden = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('auth:forbidden'));
+  }
+};
+
 /** FastAPI 422 校验错误 → 可读文案 */
 const formatValidationError = (payload: unknown): string => {
   if (
@@ -130,6 +136,10 @@ const request = async <T = unknown>(
     if (response.status === 401) {
       handleUnauthorized();
       throw new Error('登录已过期，请重新登录');
+    }
+
+    if (response.status === 403) {
+      handleForbidden();
     }
 
     if (!response.ok) {

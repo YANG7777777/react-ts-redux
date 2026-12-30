@@ -55,14 +55,16 @@ export const setPublicKey = (key: string): void => {
  */
 export const encryptRSA = (text: string): string => {
   if (!publicKey) {
-    console.warn('公钥尚未设置，使用原始文本');
-    return text;
+    throw new Error('公钥尚未加载，请刷新页面后重试');
   }
-  
+
   const encryptor = new JSEncrypt();
   encryptor.setPublicKey(publicKey);
   const encrypted = encryptor.encrypt(text);
-  return encrypted || text;
+  if (!encrypted) {
+    throw new Error('密码加密失败，请刷新页面后重试');
+  }
+  return encrypted;
 };
 
 /**
@@ -71,13 +73,14 @@ export const encryptRSA = (text: string): string => {
  * @param fields 需要加密的字段名数组
  * @returns 加密后的数据对象
  */
-export const encryptFields = <T extends Record<string, any>>(data: T, fields: string[]): T => {
+export const encryptFields = <T extends object>(data: T, fields: string[]): T => {
   // 创建一个新对象，确保类型安全
   const result = { ...data } as T;
   fields.forEach(field => {
-    if (result[field] !== undefined && result[field] !== null) {
+    const record = result as Record<string, unknown>;
+    if (record[field] !== undefined && record[field] !== null) {
       // 使用类型断言确保TypeScript知道我们在修改已知属性
-      (result as Record<string, any>)[field] = encryptRSA(String(result[field]));
+      record[field] = encryptRSA(String(record[field]));
     }
   });
   return result;

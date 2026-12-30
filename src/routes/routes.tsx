@@ -12,6 +12,7 @@ import {
   PlusCircleOutlined,
   RobotOutlined,
 } from '@ant-design/icons';
+import { ROLE_ADMIN, ROLE_SUPER_ADMIN } from '@/utils/role';
 
 const Login = lazy(() => import('../pages/Login'));
 const Home = lazy(() => import('@/pages/Home/index'));
@@ -42,6 +43,7 @@ export const BaseRoutes = [
       hidden: false,
       title: '系统管理',
       icon: <SettingOutlined />,
+      roles: [ROLE_SUPER_ADMIN, ROLE_ADMIN],
     },
     children: [
       {
@@ -52,6 +54,7 @@ export const BaseRoutes = [
           hidden: false,
           title: '角色管理',
           icon: <SettingOutlined />,
+          roles: [ROLE_SUPER_ADMIN],
         },
       },
       {
@@ -62,6 +65,7 @@ export const BaseRoutes = [
           hidden: false,
           title: '部门管理',
           icon: <TeamOutlined />,
+          roles: [ROLE_SUPER_ADMIN, ROLE_ADMIN],
         },
       },
     ],
@@ -83,6 +87,7 @@ export const BaseRoutes = [
           hidden: false,
           title: '账号管理',
           icon: <UserOutlined />,
+          roles: [ROLE_SUPER_ADMIN],
         },
       },
       {

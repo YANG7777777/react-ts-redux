@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Form, Input, Button, InputNumber, message } from 'antd';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { isAdminRole } from '@/utils/role';
 import styles from '../attendance.module.scss';
 import CommonTable from '@/components/CommonTable';
 import CommonForm from '@/components/CommonForm';
@@ -32,6 +35,8 @@ const statusMap: Record<number, string> = {
 };
 
 const ClockRecordPage = () => {
+  const role = useSelector((state: RootState) => state.auth.userInfo?.role as number | undefined);
+  const canManage = isAdminRole(role);
   const [form] = Form.useForm<FormType>();
   const [data, setData] = useState<DataType[]>([]);
   const [loading, setLoading] = useState(false);
@@ -145,13 +150,17 @@ const ClockRecordPage = () => {
           onFinish={onFinish}
           className={styles.searchForm}
         >
-          <Form.Item<FormType> name="employee_name" label="员工姓名">
-            <Input placeholder="请输入员工姓名" allowClear />
-          </Form.Item>
+          {canManage && (
+            <>
+              <Form.Item<FormType> name="employee_name" label="员工姓名">
+                <Input placeholder="请输入员工姓名" allowClear />
+              </Form.Item>
 
-          <Form.Item<FormType> name="employee_id" label="员工ID">
-            <InputNumber placeholder="请输入员工ID" style={{ width: 160 }} min={1} />
-          </Form.Item>
+              <Form.Item<FormType> name="employee_id" label="员工ID">
+                <InputNumber placeholder="请输入员工ID" style={{ width: 160 }} min={1} />
+              </Form.Item>
+            </>
+          )}
 
           <Form.Item className={styles.searchItem}>
             <Button type="primary" htmlType="submit">

@@ -11,6 +11,7 @@ import LeftMenu from './LeftMenu';
 import TagsNav from './TagsNav';
 import type { RootState } from '../store';
 import styles from './index.module.scss';
+import WebSocketManager from '@/components/WebSocketManager';
 
 const Index = () => {
   const user = useSelector((state: RootState) => state.auth);
@@ -50,6 +51,7 @@ const Index = () => {
 
   return (
     <div className={styles.appContainer}>
+      <WebSocketManager />
       <header className={styles.header}>
         <div className={styles.logo}>后台管理系统</div>
         <div className={styles.user}>
